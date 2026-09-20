@@ -203,7 +203,7 @@ pub(crate) async fn prepare_runtime(
     owner: &AuthenticatedOwner,
     bundle: &RuntimeBundle,
 ) -> Result<PreparedRuntime, ServiceError> {
-    let core = validate_core_path(&bundle.core_path)?;
+    let core = validate_core_path("/usr/bin/mihomo")?;
     let owner_paths = ensure_owner_state_directory(&owner.identity)
         .map_err(|error| invalid_asset(format!("failed to secure owner state root: {error:#}")))?;
     let owner_root = owner_paths.root();

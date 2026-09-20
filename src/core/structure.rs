@@ -323,7 +323,7 @@ impl Default for CoreConfig {
             format!("/run/{}/users/0/verge-mihomo.sock", crate::SERVICE_SLUG)
         };
         Self {
-            core_path: "./clash".to_string(),
+            core_path: "/usr/bin/mihomo".to_string(),
             core_ipc_path,
             config_path: "./config.yaml".to_string(),
             config_dir: "./configs".to_string(),
