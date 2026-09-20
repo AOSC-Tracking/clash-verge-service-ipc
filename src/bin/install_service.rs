@@ -24,11 +24,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 fn bundled_service_binary() -> Result<PathBuf, Error> {
-    let source = std::env::current_exe()?.with_file_name(if cfg!(windows) {
-        "clash-verge-service.exe"
-    } else {
-        "clash-verge-service"
-    });
+    let source = PathBuf::from("/usr/bin/clash-verge-service");
     let metadata = std::fs::symlink_metadata(&source)
         .with_context(|| format!("failed to inspect bundled service binary {source:?}"))?;
     if !metadata.file_type().is_file() {
@@ -103,7 +99,7 @@ fn stage_binary(source: &Path, target: &Path) -> Result<PathBuf, Error> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt as _;
-        std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o550))
+        std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755))
             .with_context(|| format!("failed to secure staged binary {staged:?}"))?;
     }
 
@@ -120,7 +116,7 @@ fn stage_binary(source: &Path, target: &Path) -> Result<PathBuf, Error> {
 }
 
 /// Allowlist for auto-staging; excludes other executables shipped beside the installer.
-const BUNDLED_CORE_NAMES: [&str; 2] = ["verge-mihomo", "verge-mihomo-alpha"];
+const BUNDLED_CORE_NAMES: [&str; 1] = ["mihomo"];
 
 fn core_file_name(stem: &str) -> String {
     if cfg!(windows) {
@@ -181,7 +177,7 @@ fn install_core(
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;
-            let _ = std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o550));
+            let _ = std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o755));
         }
         return Ok(target);
     }
@@ -203,7 +199,7 @@ fn propagate_source_modified_time(staged: &Path, source_metadata: &std::fs::Meta
     let modified = source_metadata
         .modified()
         .with_context(|| format!("source of {staged:?} carries no modified time"))?;
-    // Unix staging files are already 0550; their owner can set times through a read-only
+    // Unix staging files are already 0755; their owner can set times through a read-only
     // descriptor. Windows needs write access for SetFileTime.
     let file = OpenOptions::new()
         .read(!cfg!(windows))
@@ -841,8 +837,7 @@ fn main() -> Result<(), Error> {
     let group = resolve_service_group_name()?;
     let debug = options.debug;
     let source = bundled_service_binary()?;
-    let install_dir = clash_verge_service_ipc::prepare_service_install_directory()?;
-    let target = install_dir.join("clash-verge-service");
+    let target = PathBuf::from("/usr/bin/clash-verge-service");
     let staged = stage_binary(&source, &target)?;
     let unit_name = format!("{}.service", clash_verge_service_ipc::SERVICE_SLUG);
     let unit_path = PathBuf::from("/etc/systemd/system").join(&unit_name);
@@ -1215,7 +1210,7 @@ mod install_core_tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;
-            assert_eq!(std::fs::metadata(&target)?.permissions().mode() & 0o777, 0o550);
+            assert_eq!(std::fs::metadata(&target)?.permissions().mode() & 0o777, 0o755);
         }
         std::fs::remove_dir_all(&root)?;
         Ok(())
@@ -1276,7 +1271,7 @@ mod install_core_tests {
                 second_metadata.ino(),
                 "must not republish the core"
             );
-            assert_eq!(second_metadata.permissions().mode() & 0o777, 0o550);
+            assert_eq!(second_metadata.permissions().mode() & 0o777, 0o755);
         }
         std::fs::remove_dir_all(&root)?;
         Ok(())
