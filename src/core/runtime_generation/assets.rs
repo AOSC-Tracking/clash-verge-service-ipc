@@ -195,7 +195,7 @@ pub(crate) async fn prepare_runtime(
     owner: &AuthenticatedOwner,
     bundle: &RuntimeBundle,
 ) -> Result<PreparedRuntime, ServiceError> {
-    let core = validate_core_path(&bundle.core_path)?;
+    let core = validate_core_path("/usr/bin/mihomo")?;
     let owner_paths = ensure_owner_state_directory(&owner.identity)
         .map_err(|error| invalid_asset(format!("failed to secure owner state root: {error:#}")))?;
     let owner_root = owner_paths.root();
@@ -219,7 +219,7 @@ pub(crate) async fn prepare_runtime(
         clash_config: ClashConfig {
             core_config: CoreConfig {
                 core_path: core.executable().to_string_lossy().into_owned(),
-                core_ipc_path: mihomo_ipc_path(&owner.identity),
+                core_ipc_path: "/tmp/verge/verge-mihomo.sock".to_string(),
                 config_path: runtime.join(RUNTIME_CONFIG_FILE_NAME).to_string_lossy().into_owned(),
                 config_dir: runtime.to_string_lossy().into_owned(),
             },
